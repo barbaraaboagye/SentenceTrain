@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Sentence Train | Je Parle English</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bungee+Spice&family=Lato:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --sky-top: #38bdf8;
+            --sky-bottom: #bae6fd;
+            --grass: #4ade80;
+            --track-wood: #78350f;
+            --track-metal: #94a3b8;
+            --train-body: #dc2626;
+            --train-gold: #f59e0b;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom) 60%, var(--grass) 60%);
+            height: 100vh;
+            user-select: none;
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title-font { font-family: 'Bungee Spice', cursive; }
+
+        /* --- SCENE ELEMENTS --- */
+        .cloud {
+            position: absolute; background: white; border-radius: 50px; opacity: 0.9;
+            animation: floatCloud linear infinite;
+        }
+        .cloud::after, .cloud::before {
+            content: ''; position: absolute; background: white; border-radius: 50%;
+        }
+        @keyframes floatCloud { from { transform: translateX(110vw); } to { transform: translateX(-20vw); } }
+
+        .tracks {
+            position: absolute; top: 68%; left: 0; width: 100%; height: 40px;
+            background: repeating-linear-gradient(90deg, var(--track-wood) 0, var(--track-wood) 20px, transparent 20px, transparent 40px);
+            border-top: 6px solid var(--track-metal);
+            border-bottom: 6px solid var(--track-metal);
+            transform: perspective(500px) rotateX(20deg);
+        }
+
+        /* --- TRAIN COMPONENTS --- */
+        .train-container {
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            padding-bottom: 20px;
+            min-height: 120px;
+            transition: transform 1s cubic-bezier(0.5, 0, 0.5, 1);
+        }
+
+        .engine {
+            width: 100px; height: 90px;
+            background: var(--train-body);
+            border-radius: 10px 20px 0 0;
+            position: relative;
+            border: 3px solid #7f1d1d;
+            box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        /* Chimney */
+        .engine::before {
+            content: ''; position: absolute; top: -30px; left: 20px;
+            width: 25px; height: 30px; background: #000;
+            border-top: 5px solid var(--train-gold);
+        }
+        /* Window */
+        .engine::after {
+            content: ''; position: absolute; top: 15px; right: 10px;
+            width: 30px; height: 30px; background: #bae6fd;
+            border: 2px solid var(--train-gold);
+        }
+        /* Wheels */
+        .engine-wheels {
+            position: absolute; bottom: -15px; left: 5px; width: 90%; height: 30px;
+            display: flex; justify-content: space-between;
+        }
+        .wheel-big {
+            width: 35px; height: 35px; background: #333; border-radius: 50%;
+            border: 3px solid #999; animation: spin 2s linear infinite paused;
+        }
+        
+        .train-car {
+            min-width: 100px; height: 70px;
+            background: #fff;
+            border: 3px solid var(--train-body);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; font-weight: bold; color: #333;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            padding: 0 15px;
+            margin-bottom: 5px; /* Lift slightly above track */
+        }
+        .train-car:hover { transform: translateY(-3px); }
+        .train-car::before { /* Connector */
+            content: ''; position: absolute; left: -8px; bottom: 15px;
+            width: 8px; height: 6px; background: #333;
+        }
+        .train-car .car-wheels {
+            position: absolute; bottom: -12px; left: 10px; right: 10px;
+            display: flex; justify-content: space-between;
+        }
+        .wheel-small {
+            width: 20px; height: 20px; background: #333; border-radius: 50%;
+            border: 2px solid #999;
+        }
+
+        /* --- UI ELEMENTS --- */
+        .word-bank {
+            position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 800px;
+            background: rgba(255,255,255,0.9);
+            padding: 20px; border-radius: 20px;
+            border: 4px solid var(--train-gold);
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            min-height: 100px;
+            z-index: 20;
+        }
+
+        .word-chip {
+            background: var(--sky-top); color: white;
+            padding: 10px 20px; border-radius: 12px;
+            font-size: 1.2rem; font-weight: bold;
+            cursor: pointer; border-bottom: 4px solid #0284c7;
+            transition: all 0.1s;
+        }
+        .word-chip:active { transform: translateY(2px); border-bottom-width: 0; }
+        
+        /* Animation Classes */
+        .train-departing {
+            animation: depart 1.5s cubic-bezier(0.5, 0, 0.5, 1) forwards;
+        }
+        .train-arriving {
+            animation: arrive 1s cubic-bezier(0, 0, 0.2, 1) forwards;
+        }
+        
+        @keyframes depart {
+            0% { transform: translateX(0); }
+            10% { transform: translateX(-20px); } /* Anticipation */
+            100% { transform: translateX(150vw); }
+        }
+        @keyframes arrive {
+            0% { transform: translateX(-150vw); }
+            100% { transform: translateX(0); }
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        
+        .spin-active .wheel-big { animation-play-state: running; }
+
+        /* HUD */
+        .hud-panel {
+            position: fixed; top: 10px; right: 10px;
+            background: white; padding: 10px 20px; border-radius: 15px;
+            border: 3px solid var(--train-gold);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+            font-size: 1.2rem; color: #333;
+            z-index: 50; display: flex; gap: 15px;
+            align-items: center;
+        }
+
+        /* Success Particles */
+        .smoke-particle {
+            position: absolute; background: white; border-radius: 50%;
+            opacity: 0.8; animation: puff 1s ease-out forwards;
+        }
+        @keyframes puff { 
+            0% { transform: scale(0.5) translateY(0); opacity: 0.8; }
+            100% { transform: scale(2) translateY(-100px); opacity: 0; } 
+        }
+
+        /* Modals & Menus */
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            display: flex; justify-content: center; align-items: center; z-index: 100;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 20px;
+            text-align: center; max-width: 700px; width: 90%;
+            max-height: 90vh; overflow-y: auto;
+            border: 5px solid var(--train-gold);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column; gap: 20px;
+        }
+
+        textarea {
+            width: 100%; height: 150px;
+            border: 2px solid #ccc; border-radius: 10px; padding: 10px;
+            font-family: monospace; font-size: 14px;
+            resize: vertical;
+        }
+
+        .footer {
+            margin-top: auto; padding: 5px;
+            text-align: center; background: rgba(255,255,255,0.8);
+            font-size: 0.8rem; color: #555; width: 100%; z-index: 40;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Elements -->
+    <div class="cloud" style="width: 120px; height: 40px; top: 10%; animation-duration: 25s;"></div>
+    <div class="cloud" style="width: 180px; height: 60px; top: 20%; animation-duration: 35s; animation-delay: -10s;"></div>
+    <div class="cloud" style="width: 100px; height: 35px; top: 15%; animation-duration: 20s; animation-delay: -5s;"></div>
+
+    <div class="tracks"></div>
+
+    <!-- HUD -->
+    <div class="hud-panel">
+        <div class="flex items-center gap-1" title="Lives">
+            <i class="fa-solid fa-heart text-red-500"></i> 
+            <span id="lives" class="font-bold">3</span>
+        </div>
+        <div class="w-px h-6 bg-gray-300"></div>
+        <div title="Score"><i class="fa-solid fa-star text-yellow-500"></i> <span id="score">0</span></div>
+        <div class="w-px h-6 bg-gray-300"></div>
+        <div title="Level"><i class="fa-solid fa-train text-blue-500"></i> <span id="level">1</span></div>
+    </div>
+    
+    <div class="fixed top-4 left-4 z-50">
+        <button onclick="game.showMenu()" class="bg-white border-2 border-gray-300 p-2 rounded-lg hover:bg-gray-100 shadow-md transition hover:scale-105 active:scale-95">
+            <i class="fa-solid fa-gear text-xl text-gray-600"></i>
+        </button>
+    </div>
+
+    <!-- Main Game Area -->
+    <div class="flex-1 relative flex flex-col justify-center items-center pb-32">
+        
+        <!-- The Train -->
+        <div id="trainContainer" class="train-container">
+            <!-- Engine -->
+            <div class="engine">
+                <div class="engine-wheels">
+                    <div class="wheel-big"></div>
+                    <div class="wheel-big"></div>
+                </div>
+                <!-- Smoke emitter point -->
+                <div id="chimney" class="absolute -top-8 left-6 w-1 h-1"></div>
+            </div>
+            <!-- Cars will be injected here -->
+            <div id="activeCars" class="flex items-end gap-1"></div>
+        </div>
+
+    </div>
+
+    <!-- Word Bank (Platform) -->
+    <div class="word-bank" id="wordBank">
+        <!-- Word chips injected here -->
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        Made with ❤️ for learners. &copy; 2026 Je Parle English.
+    </div>
+
+    <!-- Start/Menu Modal -->
+    <div id="startModal" class="modal">
+        <div class="modal-content flex flex-col items-center">
+            <h1 class="title-font text-5xl text-blue-500 mb-2" style="text-shadow: 2px 2px 0 #000;">Sentence Train</h1>
+            
+            <!-- Play Section -->
+            <div class="w-full bg-blue-50 p-6 rounded-xl border border-blue-200 mb-4">
+                <p class="text-xl text-gray-600 mb-4 font-bold">Ready to Play?</p>
+                <div class="flex justify-center gap-4 text-sm text-gray-500 mb-4">
+                    <span><i class="fa-solid fa-heart text-red-500"></i> 3 Lives</span>
+                    <span><i class="fa-solid fa-layer-group text-blue-500"></i> 30+ Levels</span>
+                </div>
+                <button onclick="game.start()" class="bg-green-500 hover:bg-green-600 text-white text-2xl font-bold py-3 px-12 rounded-full border-b-4 border-green-700 active:border-b-0 active:translate-y-1 transition shadow-lg w-full md:w-auto">
+                    Start Engine! 🚂
+                </button>
+            </div>
+
+            <!-- Teacher Tools Section -->
+            <div class="w-full bg-yellow-50 p-6 rounded-xl border border-yellow-200 text-left">
+                <h3 class="text-lg font-bold text-yellow-700 mb-2"><i class="fa-solid fa-chalkboard-user"></i> Teacher Tools</h3>
+                <p class="text-sm text-gray-500 mb-2">Edit sentences below (one per line). Changes save automatically to your browser.</p>
+                
+                <textarea id="sentenceEditor" class="mb-3" placeholder="The dog barks&#10;I like pizza"></textarea>
+                
+                <div class="flex gap-2 flex-wrap">
+                    <button onclick="game.saveCustom()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded font-bold text-sm shadow flex-1">
+                        <i class="fa-solid fa-floppy-disk"></i> Save & Load
+                    </button>
+                    <button onclick="game.exportSentences()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded font-bold text-sm shadow flex-1">
+                        <i class="fa-solid fa-download"></i> Export
+                    </button>
+                    <button onclick="document.getElementById('fileInput').click()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded font-bold text-sm shadow flex-1">
+                        <i class="fa-solid fa-upload"></i> Import
+                    </button>
+                    <input type="file" id="fileInput" class="hidden" accept=".txt" onchange="game.importSentences(this)">
+                </div>
+                <div id="saveMsg" class="text-green-600 text-xs font-bold mt-2 h-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="winModal" class="modal hidden">
+        <div class="modal-content flex flex-col items-center">
+            <h2 class="title-font text-4xl text-yellow-500 mb-2">Great Job!</h2>
+            <div class="text-6xl mb-4">🌟</div>
+            <p id="winMessage" class="text-xl font-bold text-gray-700 mb-6"></p>
+            <button onclick="game.nextLevel()" class="bg-blue-500 hover:bg-blue-600 text-white text-xl font-bold py-3 px-8 rounded-full border-b-4 border-blue-700 transition">
+                Next Train <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal hidden">
+        <div class="modal-content flex flex-col items-center border-red-500" style="border-color: #ef4444;">
+            <h2 class="title-font text-4xl text-red-500 mb-2" style="text-shadow: 1px 1px 0 #000;">Game Over</h2>
+            <div class="text-6xl mb-4 animate-bounce">💔</div>
+            <p class="text-xl font-bold text-gray-700 mb-2">Don't give up!</p>
+            <p class="text-lg text-gray-600 mb-6">Final Score: <span id="finalScoreDisplay" class="font-bold text-blue-600">0</span></p>
+            <button onclick="game.start()" class="bg-red-500 hover:bg-red-600 text-white text-xl font-bold py-3 px-8 rounded-full border-b-4 border-red-700 active:border-b-0 active:translate-y-1 transition shadow-lg">
+                Try Again <i class="fa-solid fa-rotate-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* ================= GAME DATA ================= */
+        // Default set of 30 sentences categorized by complexity
+        const defaultSentences = [
+            // Level 1: Subject + Verb + (Object/Adj) - 3 Words
+            "The dog barks",
+            "I like pizza",
+            "She runs fast",
+            "We play games",
+            "It is hot",
+            "Cats can jump",
+            "Birds fly high",
+            "He is happy",
+            "They eat lunch",
+            "The sun shines",
+
+            // Level 2: Adding Adjectives/Prepositions - 4 Words
+            "The big cat sleeps",
+            "My red car goes",
+            "He eats green apples",
+            "They swim in water",
+            "A cow eats grass",
+            "The blue sky is clear",
+            "I read a book",
+            "She walks to school",
+            "We love ice cream",
+            "The fish swims fast",
+
+            // Level 3: Complex - 5+ Words
+            "The bird sings a song",
+            "I go to school daily",
+            "The sun is very bright",
+            "My mom cooks good food",
+            "The small dog runs away",
+            "We play soccer in the park",
+            "She drinks water every day",
+            "The teacher writes on the board",
+            "I brush my teeth at night",
+            "The cat sits on the mat"
+        ];
+
+        /* ================= AUDIO ENGINE ================= */
+        const speech = {
+            voice: null,
+            init: () => {
+                const load = () => {
+                    const voices = window.speechSynthesis.getVoices();
+                    speech.voice = voices.find(v => v.name.includes('Google US English')) ||
+                                   voices.find(v => v.lang === 'en-US') ||
+                                   voices.find(v => v.lang.startsWith('en'));
+                    console.log("Voice loaded:", speech.voice ? speech.voice.name : "Default");
+                };
+                window.speechSynthesis.onvoiceschanged = load;
+                load();
+            },
+            say: (text) => {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                if (speech.voice) u.voice = speech.voice;
+                u.rate = 0.9;
+                window.speechSynthesis.speak(u);
+            }
+        };
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const sfx = {
+            play: (type) => {
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                
+                const now = audioCtx.currentTime;
+                
+                if (type === 'pop') {
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 0.1);
+                    osc.start(now); osc.stop(now + 0.1);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                } else if (type === 'over') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.5);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 0.5);
+                    osc.start(now); osc.stop(now + 0.5);
+                }
+            }
+        };
+
+        /* ================= GAME ENGINE ================= */
+        const state = {
+            levelIdx: 0,
+            score: 0,
+            lives: 3,
+            allSentences: [],
+            currentSentence: [], 
+            builtSentence: [],   
+            bankWords: [],       
+            isAnimating: false
+        };
+
+        const els = {
+            trainContainer: document.getElementById('trainContainer'),
+            activeCars: document.getElementById('activeCars'),
+            wordBank: document.getElementById('wordBank'),
+            score: document.getElementById('score'),
+            levelDisplay: document.getElementById('level'),
+            livesDisplay: document.getElementById('lives'),
+            startModal: document.getElementById('startModal'),
+            winModal: document.getElementById('winModal'),
+            gameOverModal: document.getElementById('gameOverModal'),
+            winMessage: document.getElementById('winMessage'),
+            finalScoreDisplay: document.getElementById('finalScoreDisplay'),
+            chimney: document.getElementById('chimney'),
+            sentenceEditor: document.getElementById('sentenceEditor'),
+            saveMsg: document.getElementById('saveMsg')
+        };
+
+        const game = {
+            init: () => {
+                speech.init();
+                // Load from storage or default
+                const saved = localStorage.getItem('sentenceTrain_list');
+                if(saved) {
+                    state.allSentences = JSON.parse(saved);
+                } else {
+                    state.allSentences = [...defaultSentences];
+                }
+                
+                // Populate Editor
+                els.sentenceEditor.value = state.allSentences.join('\n');
+            },
+
+            showMenu: () => {
+                state.isAnimating = true; // Stop interactions
+                els.sentenceEditor.value = state.allSentences.join('\n');
+                els.startModal.classList.remove('hidden');
+                els.gameOverModal.classList.add('hidden');
+            },
+
+            start: () => {
+                // Refresh list from current editor value
+                game.saveCustom(false); 
+                
+                els.startModal.classList.add('hidden');
+                els.gameOverModal.classList.add('hidden');
+                state.score = 0;
+                state.levelIdx = 0;
+                state.lives = 3;
+                state.isAnimating = false;
+                game.updateUI();
+                game.loadLevel();
+            },
+
+            loadLevel: () => {
+                const rawString = state.allSentences[state.levelIdx % state.allSentences.length];
+                const sentenceArr = rawString.trim().split(/\s+/);
+
+                state.currentSentence = sentenceArr;
+                state.builtSentence = [];
+                
+                // Clone for bank
+                let shuffled = [...state.currentSentence];
+
+                // Fisher-Yates Shuffle
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+
+                // Guard clause: If shuffle results in the original sentence (too easy),
+                // force a swap of the first two elements.
+                if (shuffled.length > 1 && shuffled.join(' ') === state.currentSentence.join(' ')) {
+                    [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+                }
+
+                state.bankWords = shuffled;
+
+                game.render();
+                game.animateArrival();
+                game.updateUI();
+            },
+
+            updateUI: () => {
+                els.levelDisplay.innerText = state.levelIdx + 1;
+                els.score.innerText = state.score;
+                els.livesDisplay.innerText = state.lives;
+                // Add heart effect if low
+                if (state.lives === 1) els.livesDisplay.parentElement.classList.add('animate-pulse', 'text-red-600');
+                else els.livesDisplay.parentElement.classList.remove('animate-pulse', 'text-red-600');
+            },
+
+            saveCustom: (showMsg = true) => {
+                const raw = els.sentenceEditor.value.trim();
+                if(!raw) return;
+                
+                const list = raw.split('\n').filter(s => s.trim().length > 0);
+                state.allSentences = list;
+                localStorage.setItem('sentenceTrain_list', JSON.stringify(list));
+                
+                if(showMsg) {
+                    els.saveMsg.innerText = "Saved successfully!";
+                    setTimeout(() => els.saveMsg.innerText = "", 2000);
+                }
+            },
+
+            exportSentences: () => {
+                const raw = els.sentenceEditor.value.trim();
+                const blob = new Blob([raw], { type: "text/plain" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "Sentence_Train_Levels.txt";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            },
+
+            importSentences: (input) => {
+                const file = input.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    els.sentenceEditor.value = e.target.result;
+                    game.saveCustom();
+                };
+                reader.readAsText(file);
+                input.value = ''; // Reset
+            },
+
+            animateArrival: () => {
+                els.trainContainer.classList.remove('train-departing');
+                els.trainContainer.classList.add('train-arriving');
+                state.isAnimating = true;
+                setTimeout(() => {
+                    els.trainContainer.classList.remove('train-arriving');
+                    state.isAnimating = false;
+                    game.puffSmoke();
+                }, 1000);
+            },
+
+            render: () => {
+                // Render Train Cars
+                els.activeCars.innerHTML = '';
+                state.builtSentence.forEach((word, idx) => {
+                    const car = document.createElement('div');
+                    car.className = 'train-car animate-[popIn_0.3s_ease-out]';
+                    car.innerHTML = `
+                        ${word}
+                        <div class="car-wheels">
+                            <div class="wheel-small"></div>
+                            <div class="wheel-small"></div>
+                        </div>
+                    `;
+                    car.onclick = () => { if(!state.isAnimating) game.returnToBank(idx); };
+                    els.activeCars.appendChild(car);
+                });
+
+                // Render Word Bank
+                els.wordBank.innerHTML = '';
+                state.bankWords.forEach((word, idx) => {
+                    const chip = document.createElement('div');
+                    chip.className = 'word-chip';
+                    chip.innerText = word;
+                    chip.onclick = () => { if(!state.isAnimating) game.addToTrain(idx); };
+                    els.wordBank.appendChild(chip);
+                });
+            },
+
+            addToTrain: (bankIdx) => {
+                const word = state.bankWords[bankIdx];
+                state.bankWords.splice(bankIdx, 1);
+                state.builtSentence.push(word);
+                sfx.play('pop');
+                game.render();
+                game.checkWin();
+            },
+
+            returnToBank: (trainIdx) => {
+                const word = state.builtSentence[trainIdx];
+                state.builtSentence.splice(trainIdx, 1);
+                state.bankWords.push(word);
+                sfx.play('pop');
+                game.render();
+            },
+
+            checkWin: () => {
+                // Only check if all words are used
+                if (state.bankWords.length > 0) return;
+
+                const builtString = state.builtSentence.join(' ');
+                const correctString = state.currentSentence.join(' ');
+
+                if (builtString === correctString) {
+                    game.handleWin(builtString);
+                } else {
+                    game.handleMistake();
+                }
+            },
+
+            handleMistake: () => {
+                state.lives--;
+                game.updateUI();
+                sfx.play('wrong');
+                speech.say("Try again");
+
+                // Wrong order visual feedback
+                els.trainContainer.classList.add('animate-[shake_0.5s_ease-in-out]');
+                setTimeout(() => els.trainContainer.classList.remove('animate-[shake_0.5s_ease-in-out]'), 500);
+
+                if (state.lives <= 0) {
+                    game.triggerGameOver();
+                }
+            },
+
+            handleWin: (sentence) => {
+                state.isAnimating = true;
+                state.score += 100;
+                game.updateUI();
+                
+                speech.say("Excellent! " + sentence);
+                game.puffSmoke(10);
+                
+                setTimeout(() => {
+                    document.querySelectorAll('.wheel-big').forEach(w => w.style.animationPlayState = 'running');
+                    els.trainContainer.classList.add('train-departing');
+                    
+                    setTimeout(() => {
+                        els.winMessage.innerText = `"${sentence}"`;
+                        els.winModal.classList.remove('hidden');
+                        document.querySelectorAll('.wheel-big').forEach(w => w.style.animationPlayState = 'paused');
+                    }, 1500);
+                }, 1000);
+            },
+
+            triggerGameOver: () => {
+                state.isAnimating = true; // Block interactions
+                sfx.play('over');
+                els.finalScoreDisplay.innerText = state.score;
+                setTimeout(() => {
+                    els.gameOverModal.classList.remove('hidden');
+                }, 1000);
+            },
+
+            nextLevel: () => {
+                els.winModal.classList.add('hidden');
+                state.levelIdx++;
+                game.loadLevel();
+            },
+
+            puffSmoke: (count = 3) => {
+                for(let i=0; i<count; i++) {
+                    setTimeout(() => {
+                        const p = document.createElement('div');
+                        p.className = 'smoke-particle';
+                        const size = 20 + Math.random() * 30;
+                        p.style.width = size + 'px';
+                        p.style.height = size + 'px';
+                        p.style.left = (Math.random() * 20 - 10) + 'px';
+                        p.style.top = (Math.random() * 20 - 10) + 'px';
+                        els.chimney.appendChild(p);
+                        setTimeout(() => p.remove(), 1000);
+                    }, i * 200);
+                }
+            }
+        };
+
+        // Initialize Tailwind custom animation
+        tailwind.config = {
+            theme: {
+                extend: {
+                    keyframes: {
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-10px)' },
+                            '75%': { transform: 'translateX(10px)' },
+                        },
+                        popIn: {
+                            '0%': { transform: 'scale(0)' },
+                            '100%': { transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+
+        game.init();
+
+    </script>
+</body>
+</html>
